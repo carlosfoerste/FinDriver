@@ -1,0 +1,3061 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinDriver - Gestor Financeiro para Motoristas</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF6B35;
+            --secondary: #004E89;
+            --success: #2ECC71;
+            --danger: #E74C3C;
+            --warning: #F39C12;
+            --dark: #2C3E50;
+            --light: #ECF0F1;
+            --white: #FFFFFF;
+            --shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--dark);
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, var(--secondary) 0%, #003561 100%);
+            color: var(--white);
+            padding: 30px 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar.hide {
+            transform: translateX(-100%);
+        }
+
+        .sidebar-header {
+            padding: 0 20px 30px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .user-info {
+            margin-top: 15px;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .nav-menu {
+            list-style: none;
+            margin-top: 30px;
+        }
+
+        .nav-item {
+            padding: 0;
+            margin: 0;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 20px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 14px;
+            border-left: 4px solid transparent;
+        }
+
+        .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--white);
+        }
+
+        .nav-link.active {
+            background-color: rgba(255, 107, 53, 0.2);
+            color: var(--white);
+            border-left-color: var(--primary);
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 20px;
+            color: var(--white);
+            text-decoration: none;
+            background-color: rgba(231, 76, 60, 0.2);
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 50px;
+            width: 100%;
+            border-left: 4px solid transparent;
+        }
+
+        .logout-btn:hover {
+            background-color: rgba(231, 76, 60, 0.4);
+            border-left-color: var(--danger);
+        }
+
+        /* MAIN CONTENT */
+        .main {
+            margin-left: 280px;
+            flex: 1;
+            background: var(--light);
+            padding: 30px;
+            overflow-y: auto;
+            transition: margin-left 0.3s ease;
+        }
+
+        .main.full {
+            margin-left: 0;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--dark);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background: #FF5722;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: var(--white);
+        }
+
+        .btn-secondary:hover {
+            background: #003561;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: var(--white);
+        }
+
+        .btn-success:hover {
+            background: #27AE60;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        .btn-icon {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* CARDS */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border-top: 4px solid var(--primary);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card.success {
+            border-top-color: var(--success);
+        }
+
+        .card.danger {
+            border-top-color: var(--danger);
+        }
+
+        .card.warning {
+            border-top-color: var(--warning);
+        }
+
+        .card.secondary {
+            border-top-color: var(--secondary);
+        }
+
+        .card-label {
+            font-size: 12px;
+            color: #7F8C8D;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .card-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--dark);
+            margin-bottom: 10px;
+        }
+
+        .card-footer {
+            font-size: 12px;
+            color: #95A5A6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: rgba(46, 204, 113, 0.2);
+            color: var(--success);
+        }
+
+        .badge-danger {
+            background: rgba(231, 76, 60, 0.2);
+            color: var(--danger);
+        }
+
+        /* TABS */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #BDC3C7;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #7F8C8D;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+            margin-bottom: -2px;
+        }
+
+        .tab:hover {
+            color: var(--dark);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* FORM */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ECF0F1;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* TABLE */
+        .table-wrapper {
+            background: var(--white);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #F8F9FA;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--dark);
+            font-size: 13px;
+            text-transform: uppercase;
+            border-bottom: 2px solid #ECF0F1;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #ECF0F1;
+            font-size: 14px;
+        }
+
+        tr:hover {
+            background-color: #F8F9FA;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--white);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            padding: 25px;
+            border-bottom: 1px solid #ECF0F1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--dark);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #7F8C8D;
+            transition: color 0.3s;
+        }
+
+        .modal-close:hover {
+            color: var(--dark);
+        }
+
+        .modal-body {
+            padding: 25px;
+        }
+
+        .modal-footer {
+            padding: 20px 25px;
+            border-top: 1px solid #ECF0F1;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        /* SECTIONS */
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* ALERT */
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .alert-success {
+            background: rgba(46, 204, 113, 0.1);
+            color: var(--success);
+            border-left: 4px solid var(--success);
+        }
+
+        .alert-danger {
+            background: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+            border-left: 4px solid var(--danger);
+        }
+
+        .alert-warning {
+            background: rgba(243, 156, 18, 0.1);
+            color: var(--warning);
+            border-left: 4px solid var(--warning);
+        }
+
+        .alert-info {
+            background: rgba(52, 152, 219, 0.1);
+            color: #3498DB;
+            border-left: 4px solid #3498DB;
+        }
+
+        /* CHARTS */
+        .chart-container {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            position: relative;
+            height: 400px;
+        }
+
+        /* LOGIN */
+        .login-container {
+            display: flex;
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            padding: 20px;
+        }
+
+        .login-box {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-logo-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            color: var(--white);
+            margin: 0 auto 15px;
+        }
+
+        .login-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--dark);
+            text-align: center;
+        }
+
+        .login-subtitle {
+            text-align: center;
+            color: #7F8C8D;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* STATS */
+        .stats-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: var(--white);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #7F8C8D;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1024px) {
+            .cards-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 250px;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .main.full {
+                margin-left: 0;
+            }
+
+            .sidebar.hide {
+                display: none;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .header-controls {
+                width: 100%;
+            }
+
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                gap: 0;
+            }
+
+            .tab {
+                flex: 1;
+                text-align: center;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+
+            .modal-content {
+                max-width: 95%;
+            }
+
+            .table-wrapper {
+                font-size: 12px;
+            }
+
+            td, th {
+                padding: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .sidebar {
+                width: 200px;
+            }
+
+            .main {
+                padding: 15px;
+            }
+
+            .header-title {
+                font-size: 20px;
+            }
+
+            .cards-grid {
+                gap: 15px;
+            }
+
+            .card {
+                padding: 15px;
+            }
+
+            .card-value {
+                font-size: 22px;
+            }
+
+            .btn {
+                padding: 10px 16px;
+                font-size: 12px;
+            }
+
+            .modal-content {
+                max-width: 100%;
+            }
+
+            .login-box {
+                padding: 25px;
+            }
+        }
+
+        /* MENU TOGGLE */
+        .menu-toggle {
+            display: none;
+            background: var(--white);
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+                z-index: 1001;
+            }
+
+            .container {
+                flex-direction: column;
+            }
+
+            .main {
+                margin-left: 0;
+            }
+        }
+
+        /* PRINT STYLES */
+        @media print {
+            .sidebar, .btn, .header-controls, .menu-toggle, .modal {
+                display: none !important;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 0;
+            }
+
+            body {
+                background: white;
+            }
+        }
+
+        /* UTILITY */
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+
+        .success-text {
+            color: var(--success);
+        }
+
+        .danger-text {
+            color: var(--danger);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #7F8C8D;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN SECTION -->
+    <div id="loginSection" class="login-container">
+        <div class="login-box">
+            <div class="login-logo">
+                <div class="login-logo-icon">💰</div>
+                <h1 class="login-title">FinDriver</h1>
+                <p class="login-subtitle">Gestor Financeiro para Motoristas</p>
+            </div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="label">Email ou CPF</label>
+                    <input type="text" id="loginEmail" placeholder="seu@email.com ou CPF" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Senha</label>
+                    <input type="password" id="loginPassword" placeholder="Sua senha" required>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="rememberMe">
+                    <label for="rememberMe">Manter conectado</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 15px;">
+                    Entrar
+                </button>
+
+                <button type="button" class="btn btn-outline" style="width: 100%; justify-content: center;" onclick="toggleRegister()">
+                    Criar Conta
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- REGISTER SECTION -->
+    <div id="registerSection" class="login-container" style="display: none;">
+        <div class="login-box">
+            <div class="login-logo">
+                <h1 class="login-title">Nova Conta</h1>
+                <p class="login-subtitle">Junte-se ao FinDriver</p>
+            </div>
+
+            <form id="registerForm">
+                <div class="form-group">
+                    <label class="label">Nome Completo</label>
+                    <input type="text" id="registerName" placeholder="Seu nome" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Email</label>
+                    <input type="email" id="registerEmail" placeholder="seu@email.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="label">CPF</label>
+                    <input type="text" id="registerCpf" placeholder="000.000.000-00" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Telefone</label>
+                    <input type="tel" id="registerPhone" placeholder="(11) 99999-9999" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Senha</label>
+                    <input type="password" id="registerPassword" placeholder="Mínimo 6 caracteres" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Confirmar Senha</label>
+                    <input type="password" id="registerConfirmPassword" placeholder="Confirme a senha" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 15px;">
+                    Criar Conta
+                </button>
+
+                <button type="button" class="btn btn-outline" style="width: 100%; justify-content: center;" onclick="toggleRegister()">
+                    Voltar ao Login
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="container" id="appContainer" style="display: none;">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">💰</div>
+                    <span>FinDriver</span>
+                </div>
+                <div class="user-info">
+                    <div id="userName" style="font-weight: bold; margin-top: 10px;">Usuário</div>
+                    <div id="userEmail" style="font-size: 11px; margin-top: 5px;">email@email.com</div>
+                </div>
+            </div>
+
+            <nav>
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a class="nav-link active" onclick="showSection('dashboard')">
+                            <span class="nav-icon">📊</span>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('receitas')">
+                            <span class="nav-icon">💵</span>
+                            <span>Receitas</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('despesas')">
+                            <span class="nav-icon">💳</span>
+                            <span>Despesas</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('lucros')">
+                            <span class="nav-icon">📈</span>
+                            <span>Lucros & Análise</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('veiculo')">
+                            <span class="nav-icon">🚗</span>
+                            <span>Gestão de Veículo</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('planejamento')">
+                            <span class="nav-icon">🎯</span>
+                            <span>Planejamento</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('relatorios')">
+                            <span class="nav-icon">📋</span>
+                            <span>Relatórios</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="showSection('configuracoes')">
+                            <span class="nav-icon">⚙️</span>
+                            <span>Configurações</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <button class="logout-btn" onclick="logout()">
+                <span class="nav-icon">🚪</span>
+                <span>Sair</span>
+            </button>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main" id="main">
+            <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+            <!-- DASHBOARD -->
+            <section id="dashboard" class="section active">
+                <div class="header">
+                    <h1 class="header-title">Dashboard</h1>
+                    <div class="header-controls">
+                        <select id="dashboardPeriod" onchange="updateDashboard()" style="width: 200px;">
+                            <option value="today">Hoje</option>
+                            <option value="week" selected>Esta Semana</option>
+                            <option value="month">Este Mês</option>
+                            <option value="year">Este Ano</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="dashboardAlert"></div>
+
+                <div class="cards-grid">
+                    <div class="card success">
+                        <div class="card-label">Receita Total</div>
+                        <div class="card-value" id="receitaTotal">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span id="receitaTrend">↑ Esta semana</span>
+                        </div>
+                    </div>
+
+                    <div class="card danger">
+                        <div class="card-label">Despesa Total</div>
+                        <div class="card-value" id="despesaTotal">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span id="despesaTrend">↓ Esta semana</span>
+                        </div>
+                    </div>
+
+                    <div class="card secondary">
+                        <div class="card-label">Lucro Líquido</div>
+                        <div class="card-value" id="lucroLiquido">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span id="lucroPercentual" class="badge badge-success">0%</span>
+                        </div>
+                    </div>
+
+                    <div class="card warning">
+                        <div class="card-label">Lucro por Km</div>
+                        <div class="card-value" id="lucroKm">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span id="kmTotais">0 km</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Lucro por Hora</div>
+                        <div class="card-value" id="lucroHora">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span id="horasTotais">0h</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Corridas Realizadas</div>
+                        <div class="card-value" id="corredasTotal">0</div>
+                        <div class="card-footer">
+                            <span>Esta semana</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="chartReceitaDespesa"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="chartLucroTempo"></canvas>
+                </div>
+            </section>
+
+            <!-- RECEITAS -->
+            <section id="receitas" class="section">
+                <div class="header">
+                    <h1 class="header-title">Receitas</h1>
+                    <div class="header-controls">
+                        <button class="btn btn-primary" onclick="openModalReceita()">
+                            ➕ Nova Receita
+                        </button>
+                    </div>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab active" onclick="filterReceitas('todas')">Todas</button>
+                    <button class="tab" onclick="filterReceitas('uber')">Uber</button>
+                    <button class="tab" onclick="filterReceitas('99')">99</button>
+                    <button class="tab" onclick="filterReceitas('outra')">Outra</button>
+                </div>
+
+                <div class="stats-group">
+                    <div class="stat-box">
+                        <div class="stat-label">Receita Mês</div>
+                        <div class="stat-value" id="receitaMes">R$ 0,00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Média por Corrida</div>
+                        <div class="stat-value" id="mediaCorreida">R$ 0,00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Corridas Mês</div>
+                        <div class="stat-value" id="corredasMes">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Melhor Dia</div>
+                        <div class="stat-value" id="melhorDiaReceita">R$ 0,00</div>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Plataforma</th>
+                                <th>Descrição</th>
+                                <th>Distância (km)</th>
+                                <th>Tempo (min)</th>
+                                <th>Valor</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="receitasTableBody">
+                            <tr>
+                                <td colspan="7" class="text-center">Nenhuma receita registrada</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- DESPESAS -->
+            <section id="despesas" class="section">
+                <div class="header">
+                    <h1 class="header-title">Despesas</h1>
+                    <div class="header-controls">
+                        <button class="btn btn-primary" onclick="openModalDespesa()">
+                            ➕ Nova Despesa
+                        </button>
+                    </div>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab active" onclick="filterDespesas('todas')">Todas</button>
+                    <button class="tab" onclick="filterDespesas('combustivel')">Combustível</button>
+                    <button class="tab" onclick="filterDespesas('manutencao')">Manutenção</button>
+                    <button class="tab" onclick="filterDespesas('alimentacao')">Alimentação</button>
+                    <button class="tab" onclick="filterDespesas('aluguel')">Aluguel</button>
+                    <button class="tab" onclick="filterDespesas('seguro')">Seguro</button>
+                    <button class="tab" onclick="filterDespesas('outro')">Outro</button>
+                </div>
+
+                <div class="stats-group">
+                    <div class="stat-box">
+                        <div class="stat-label">Despesa Mês</div>
+                        <div class="stat-value danger-text" id="despesaMes">R$ 0,00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Combustível</div>
+                        <div class="stat-value" id="totalCombustivel">R$ 0,00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Maior Despesa</div>
+                        <div class="stat-value" id="maiorDespesa">R$ 0,00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">% da Receita</div>
+                        <div class="stat-value" id="percentualDespesa">0%</div>
+                    </div>
+                </div>
+
+                <div id="alertaDespesa"></div>
+
+                <div class="chart-container">
+                    <canvas id="chartDespesaCategoria"></canvas>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Categoria</th>
+                                <th>Descrição</th>
+                                <th>Valor</th>
+                                <th>Observações</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="despesasTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center">Nenhuma despesa registrada</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- LUCROS & ANÁLISE -->
+            <section id="lucros" class="section">
+                <div class="header">
+                    <h1 class="header-title">Lucros & Análise</h1>
+                    <div class="header-controls">
+                        <select id="lucrosPeriod" onchange="updateLucros()" style="width: 200px;">
+                            <option value="semana">Esta Semana</option>
+                            <option value="mes" selected>Este Mês</option>
+                            <option value="trimestre">Este Trimestre</option>
+                            <option value="ano">Este Ano</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="cards-grid">
+                    <div class="card success">
+                        <div class="card-label">Lucro Total</div>
+                        <div class="card-value" id="lucroTotal">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span id="lucroTrend" class="badge badge-success">↑ 0%</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Margem de Lucro</div>
+                        <div class="card-value" id="margemLucro">0%</div>
+                        <div class="card-footer">
+                            <span>Proporção de lucro</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Receita Média/Dia</div>
+                        <div class="card-value" id="mediaReceitaDia">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span>Dias trabalhados</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Despesa Média/Dia</div>
+                        <div class="card-value" id="mediaDespesaDia">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span>Dias trabalhados</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="chartLucroComparativo"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="chartReceitaLiquida"></canvas>
+                </div>
+
+                <div style="background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow); margin-top: 20px;">
+                    <h3 style="margin-bottom: 20px; color: var(--dark);">Detalhamento do Período</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Período</th>
+                                    <th>Receita</th>
+                                    <th>Despesa</th>
+                                    <th>Lucro</th>
+                                    <th>Margem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detalhamentoTableBody">
+                                <tr>
+                                    <td colspan="5" class="text-center">Nenhum dado disponível</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- GESTÃO DE VEÍCULO -->
+            <section id="veiculo" class="section">
+                <div class="header">
+                    <h1 class="header-title">Gestão de Veículo</h1>
+                    <div class="header-controls">
+                        <button class="btn btn-primary" onclick="openModalManutencao()">
+                            ➕ Registrar Manutenção
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cards-grid">
+                    <div class="card secondary">
+                        <div class="card-label">Quilometragem Atual</div>
+                        <div class="card-value" id="kmAtual">0 km</div>
+                        <div class="card-footer">
+                            <span id="dataUltimaAtualizacao">Não registrado</span>
+                        </div>
+                    </div>
+
+                    <div class="card warning">
+                        <div class="card-label">Próxima Revisão</div>
+                        <div class="card-value" id="proximaRevisao">-</div>
+                        <div class="card-footer">
+                            <span id="proximaRevisaoData">Não registrado</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Gasto em Manutenção</div>
+                        <div class="card-value danger-text" id="gastoManutencao">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span>Este mês</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Consumo Médio</div>
+                        <div class="card-value" id="consumoMedio">0 km/l</div>
+                        <div class="card-footer">
+                            <span>Últimos 30 dias</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow); margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 20px; color: var(--dark);">Informações do Veículo</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="label">Placa</label>
+                            <input type="text" id="veiculoPlaca" placeholder="ABC-1234" value="">
+                        </div>
+                        <div class="form-group">
+                            <label class="label">Marca/Modelo</label>
+                            <input type="text" id="veiculoModelo" placeholder="Corolla 2020" value="">
+                        </div>
+                        <div class="form-group">
+                            <label class="label">Tipo de Combustível</label>
+                            <select id="veiculoCombustivel">
+                                <option value="gasolina">Gasolina</option>
+                                <option value="diesel">Diesel</option>
+                                <option value="etanol">Etanol</option>
+                                <option value="hibrido">Híbrido</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="salvarVeiculo()">Salvar Informações</button>
+                </div>
+
+                <div style="background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow);">
+                    <h3 style="margin-bottom: 20px; color: var(--dark);">Histórico de Manutenção</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Tipo de Serviço</th>
+                                    <th>Quilometragem</th>
+                                    <th>Valor</th>
+                                    <th>Descrição</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="manutencaoTableBody">
+                                <tr>
+                                    <td colspan="6" class="text-center">Nenhuma manutenção registrada</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PLANEJAMENTO -->
+            <section id="planejamento" class="section">
+                <div class="header">
+                    <h1 class="header-title">Planejamento Financeiro</h1>
+                    <div class="header-controls">
+                        <button class="btn btn-primary" onclick="openModalMeta()">
+                            ➕ Nova Meta
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cards-grid">
+                    <div class="card success">
+                        <div class="card-label">Meta de Ganhos (Mês)</div>
+                        <div class="card-value" id="metaGanhos">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span id="progressoMeta" class="badge badge-success">0%</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Progresso Atual</div>
+                        <div class="card-value" id="progressoValor">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span id="diasRestantes">0 dias</span>
+                        </div>
+                    </div>
+
+                    <div class="card warning">
+                        <div class="card-label">Economia/Poupança</div>
+                        <div class="card-value" id="totalEconomia">R$ 0,00</div>
+                        <div class="card-footer">
+                            <span id="metaEconomia">Meta: R$ 0,00</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Dias até Meta</div>
+                        <div class="card-value" id="diasAteGoal">0</div>
+                        <div class="card-footer">
+                            <span id="ritmoMeta">Ritmo estimado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="chartMetaProgresso"></canvas>
+                </div>
+
+                <div style="background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow); margin-top: 20px;">
+                    <h3 style="margin-bottom: 20px; color: var(--dark);">Minhas Metas</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Meta</th>
+                                    <th>Valor</th>
+                                    <th>Período</th>
+                                    <th>Progresso</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="metasTableBody">
+                                <tr>
+                                    <td colspan="5" class="text-center">Nenhuma meta definida</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RELATÓRIOS -->
+            <section id="relatorios" class="section">
+                <div class="header">
+                    <h1 class="header-title">Relatórios</h1>
+                    <div class="header-controls">
+                        <button class="btn btn-primary" onclick="exportarPDF()">
+                            📄 Exportar PDF
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportarExcel()">
+                            📊 Exportar Excel
+                        </button>
+                    </div>
+                </div>
+
+                <div style="background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow); margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 20px; color: var(--dark);">Filtros de Relatório</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="label">Data Inicial</label>
+                            <input type="date" id="relDataInicial">
+                        </div>
+                        <div class="form-group">
+                            <label class="label">Data Final</label>
+                            <input type="date" id="relDataFinal">
+                        </div>
+                        <div class="form-group">
+                            <label class="label">Tipo de Relatório</label>
+                            <select id="relTipo">
+                                <option value="completo">Relatório Completo</option>
+                                <option value="receita">Apenas Receitas</option>
+                                <option value="despesa">Apenas Despesas</option>
+                                <option value="lucro">Lucros</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="label">&nbsp;</label>
+                            <button class="btn btn-primary" onclick="gerarRelatorio()" style="width: 100%;">
+                                Gerar Relatório
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="relatorioContainer" style="background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow);"></div>
+            </section>
+
+            <!-- CONFIGURAÇÕES -->
+            <section id="configuracoes" class="section">
+                <div class="header">
+                    <h1 class="header-title">Configurações</h1>
+                </div>
+
+                <div class="cards-grid">
+                    <div style="grid-column: 1 / -1; background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow);">
+                        <h3 style="margin-bottom: 20px; color: var(--dark);">Perfil do Usuário</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="label">Nome</label>
+                                <input type="text" id="configNome" value="">
+                            </div>
+                            <div class="form-group">
+                                <label class="label">Email</label>
+                                <input type="email" id="configEmail" value="">
+                            </div>
+                            <div class="form-group">
+                                <label class="label">Telefone</label>
+                                <input type="tel" id="configTelefone" value="">
+                            </div>
+                            <div class="form-group">
+                                <label class="label">CPF</label>
+                                <input type="text" id="configCpf" value="" disabled>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="salvarConfiguracao()">Salvar Alterações</button>
+                    </div>
+
+                    <div style="grid-column: 1 / -1; background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow); margin-top: 20px;">
+                        <h3 style="margin-bottom: 20px; color: var(--dark);">Segurança</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="label">Senha Atual</label>
+                                <input type="password" id="senhaAtual" placeholder="">
+                            </div>
+                            <div class="form-group">
+                                <label class="label">Nova Senha</label>
+                                <input type="password" id="novaSenha" placeholder="">
+                            </div>
+                            <div class="form-group">
+                                <label class="label">Confirmar Senha</label>
+                                <input type="password" id="confirmaSenha" placeholder="">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="alterarSenha()">Alterar Senha</button>
+                    </div>
+
+                    <div style="grid-column: 1 / -1; background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow); margin-top: 20px;">
+                        <h3 style="margin-bottom: 20px; color: var(--dark);">Preferências</h3>
+                        <div class="form-group">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="notificacoesDespesa" checked>
+                                <label for="notificacoesDespesa">Notificações de despesas elevadas</label>
+                            </div>
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="notificacoesManutencao" checked>
+                                <label for="notificacoesManutencao">Lembretes de manutenção</label>
+                            </div>
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="notificacoesMeta" checked>
+                                <label for="notificacoesMeta">Notificações de metas</label>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="salvarPreferencias()">Salvar Preferências</button>
+                    </div>
+
+                    <div style="grid-column: 1 / -1; background: var(--white); border-radius: 12px; padding: 25px; box-shadow: var(--shadow); margin-top: 20px;">
+                        <h3 style="margin-bottom: 20px; color: var(--dark);">Dados</h3>
+                        <button class="btn btn-secondary" onclick="sincronizarDados()">
+                            🔄 Sincronizar Dados
+                        </button>
+                        <button class="btn btn-secondary" onclick="salvarBackup()" style="margin-left: 10px;">
+                            💾 Fazer Backup
+                        </button>
+                        <button class="btn btn-outline" style="margin-left: 10px;" onclick="confirmarLimpeza()">
+                            🗑️ Limpar Dados
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAIS -->
+    <!-- Modal Receita -->
+    <div id="modalReceita" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Nova Receita</h2>
+                <button class="modal-close" onclick="closeModal('modalReceita')">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="receitaForm">
+                    <div class="form-group">
+                        <label class="label">Data</label>
+                        <input type="date" id="receitaData" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Plataforma</label>
+                        <select id="receitaPlataforma" required>
+                            <option value="">Selecione uma plataforma</option>
+                            <option value="uber">Uber</option>
+                            <option value="99">99 (Moto/Car)</option>
+                            <option value="lyft">Lyft</option>
+                            <option value="outra">Outra</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Descrição</label>
+                        <input type="text" id="receitaDescricao" placeholder="Ex: Viagem Uber" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="label">Distância (km)</label>
+                            <input type="number" id="receitaDistancia" placeholder="0" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label class="label">Tempo (minutos)</label>
+                            <input type="number" id="receitaTempo" placeholder="0">
+                        </div>
+                        <div class="form-group">
+                            <label class="label">Valor (R$)</label>
+                            <input type="number" id="receitaValor" placeholder="0" step="0.01" required>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('modalReceita')">Cancelar</button>
+                <button class="btn btn-primary" onclick="salvarReceita()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Despesa -->
+    <div id="modalDespesa" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Nova Despesa</h2>
+                <button class="modal-close" onclick="closeModal('modalDespesa')">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="despesaForm">
+                    <div class="form-group">
+                        <label class="label">Data</label>
+                        <input type="date" id="despesaData" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Categoria</label>
+                        <select id="despesaCategoria" required>
+                            <option value="">Selecione uma categoria</option>
+                            <option value="combustivel">Combustível</option>
+                            <option value="manutencao">Manutenção</option>
+                            <option value="alimentacao">Alimentação</option>
+                            <option value="aluguel">Aluguel do Veículo</option>
+                            <option value="seguro">Seguro</option>
+                            <option value="ipva">IPVA</option>
+                            <option value="estacionamento">Estacionamento</option>
+                            <option value="pedagio">Pedágio</option>
+                            <option value="higiene">Higiene/Limpeza</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Descrição</label>
+                        <input type="text" id="despesaDescricao" placeholder="Detalhe da despesa" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Valor (R$)</label>
+                        <input type="number" id="despesaValor" placeholder="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Observações</label>
+                        <textarea id="despesaObservacoes" placeholder="Notas adicionais"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('modalDespesa')">Cancelar</button>
+                <button class="btn btn-primary" onclick="salvarDespesa()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Manutenção -->
+    <div id="modalManutencao" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Registrar Manutenção</h2>
+                <button class="modal-close" onclick="closeModal('modalManutencao')">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="manutencaoForm">
+                    <div class="form-group">
+                        <label class="label">Data</label>
+                        <input type="date" id="manutencaoData" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Tipo de Serviço</label>
+                        <select id="manutencaoTipo" required>
+                            <option value="">Selecione um serviço</option>
+                            <option value="troca_oleo">Troca de Óleo</option>
+                            <option value="troca_pneu">Troca de Pneu</option>
+                            <option value="revisao">Revisão Geral</option>
+                            <option value="alinhamento">Alinhamento</option>
+                            <option value="balanceamento">Balanceamento</option>
+                            <option value="freios">Freios</option>
+                            <option value="bateria">Bateria</option>
+                            <option value="ar_condicionado">Ar Condicionado</option>
+                            <option value="filtros">Filtros</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Quilometragem (km)</label>
+                        <input type="number" id="manutencaoKm" placeholder="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Valor (R$)</label>
+                        <input type="number" id="manutencaoValor" placeholder="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Descrição</label>
+                        <textarea id="manutencaoDescricao" placeholder="Detalhes do serviço"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('modalManutencao')">Cancelar</button>
+                <button class="btn btn-primary" onclick="salvarManutencao()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Meta -->
+    <div id="modalMeta" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Nova Meta</h2>
+                <button class="modal-close" onclick="closeModal('modalMeta')">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="metaForm">
+                    <div class="form-group">
+                        <label class="label">Nome da Meta</label>
+                        <input type="text" id="metaNome" placeholder="Ex: Fundo de Férias" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Valor Alvo (R$)</label>
+                        <input type="number" id="metaValor" placeholder="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Período</label>
+                        <select id="metaPeriodo" required>
+                            <option value="semana">Semanal</option>
+                            <option value="mes">Mensal</option>
+                            <option value="trimestre">Trimestral</option>
+                            <option value="ano">Anual</option>
+                            <option value="livre">Sem Data Limite</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="label">Descrição</label>
+                        <textarea id="metaDescricao" placeholder="Detalhes da meta"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal('modalMeta')">Cancelar</button>
+                <button class="btn btn-primary" onclick="salvarMeta()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== SISTEMA DE DADOS ====================
+        
+        // Dados globais
+        let currentUser = null;
+        let appData = {
+            receitas: [],
+            despesas: [],
+            manutencoes: [],
+            metas: [],
+            veiculo: {},
+            economia: 0
+        };
+
+        // Simulação de usuários registrados
+        const registeredUsers = JSON.parse(localStorage.getItem('findriver_users')) || [];
+
+        // ==================== AUTENTICAÇÃO ====================
+        
+        function initAuth() {
+            const loggedUser = localStorage.getItem('findriver_user');
+            if (loggedUser) {
+                currentUser = JSON.parse(loggedUser);
+                loadUserData();
+                showApp();
+            } else {
+                showLogin();
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            const user = registeredUsers.find(u => 
+                (u.email === email || u.cpf === email) && u.password === password
+            );
+
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('findriver_user', JSON.stringify(user));
+                loadUserData();
+                showApp();
+                this.reset();
+            } else {
+                alert('Usuário ou senha incorretos!');
+            }
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('registerName').value;
+            const email = document.getElementById('registerEmail').value;
+            const cpf = document.getElementById('registerCpf').value;
+            const phone = document.getElementById('registerPhone').value;
+            const password = document.getElementById('registerPassword').value;
+            const confirmPassword = document.getElementById('registerConfirmPassword').value;
+
+            if (password !== confirmPassword) {
+                alert('As senhas não conferem!');
+                return;
+            }
+
+            if (registeredUsers.find(u => u.email === email || u.cpf === cpf)) {
+                alert('Este email ou CPF já está cadastrado!');
+                return;
+            }
+
+            const newUser = { name, email, cpf, phone, password, id: Date.now() };
+            registeredUsers.push(newUser);
+            localStorage.setItem('findriver_users', JSON.stringify(registeredUsers));
+
+            alert('Conta criada com sucesso! Faça login para continuar.');
+            toggleRegister();
+            this.reset();
+        });
+
+        function toggleRegister() {
+            document.getElementById('loginSection').style.display = 
+                document.getElementById('loginSection').style.display === 'none' ? 'flex' : 'none';
+            document.getElementById('registerSection').style.display = 
+                document.getElementById('registerSection').style.display === 'none' ? 'flex' : 'none';
+        }
+
+        function showLogin() {
+            document.getElementById('appContainer').style.display = 'none';
+            document.getElementById('loginSection').style.display = 'flex';
+            document.getElementById('registerSection').style.display = 'none';
+        }
+
+        function showApp() {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('registerSection').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'flex';
+            updateUserInfo();
+            updateDashboard();
+        }
+
+        function logout() {
+            if (confirm('Tem certeza que deseja sair?')) {
+                currentUser = null;
+                localStorage.removeItem('findriver_user');
+                showLogin();
+            }
+        }
+
+        // ==================== GERENCIAMENTO DE DADOS ====================
+        
+        function loadUserData() {
+            const key = `findriver_data_${currentUser.id}`;
+            const saved = localStorage.getItem(key);
+            if (saved) {
+                appData = JSON.parse(saved);
+            }
+        }
+
+        function saveUserData() {
+            const key = `findriver_data_${currentUser.id}`;
+            localStorage.setItem(key, JSON.stringify(appData));
+        }
+
+        function updateUserInfo() {
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('userEmail').textContent = currentUser.email;
+            document.getElementById('configNome').value = currentUser.name;
+            document.getElementById('configEmail').value = currentUser.email;
+            document.getElementById('configTelefone').value = currentUser.phone || '';
+            document.getElementById('configCpf').value = currentUser.cpf;
+
+            if (appData.veiculo.placa) {
+                document.getElementById('veiculoPlaca').value = appData.veiculo.placa;
+                document.getElementById('veiculoModelo').value = appData.veiculo.modelo;
+                document.getElementById('veiculoCombustivel').value = appData.veiculo.combustivel;
+            }
+        }
+
+        // ==================== NAVEGAÇÃO ====================
+        
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            event.target.closest('.nav-link').classList.add('active');
+
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.remove('show');
+            }
+
+            // Atualizar gráficos quando necessário
+            setTimeout(() => {
+                if (sectionId === 'dashboard') updateDashboard();
+                else if (sectionId === 'despesas') updateChartDespesa();
+                else if (sectionId === 'lucros') updateLucros();
+                else if (sectionId === 'planejamento') updateMetasUI();
+            }, 100);
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('show');
+        }
+
+        // ==================== MODAIS ====================
+        
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function openModalReceita() {
+            document.getElementById('receitaData').valueAsDate = new Date();
+            openModal('modalReceita');
+        }
+
+        function openModalDespesa() {
+            document.getElementById('despesaData').valueAsDate = new Date();
+            openModal('modalDespesa');
+        }
+
+        function openModalManutencao() {
+            document.getElementById('manutencaoData').valueAsDate = new Date();
+            openModal('modalManutencao');
+        }
+
+        function openModalMeta() {
+            openModal('modalMeta');
+        }
+
+        window.addEventListener('click', function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('show');
+            }
+        });
+
+        // ==================== RECEITAS ====================
+        
+        function salvarReceita() {
+            const receita = {
+                id: Date.now(),
+                data: document.getElementById('receitaData').value,
+                plataforma: document.getElementById('receitaPlataforma').value,
+                descricao: document.getElementById('receitaDescricao').value,
+                distancia: parseFloat(document.getElementById('receitaDistancia').value) || 0,
+                tempo: parseFloat(document.getElementById('receitaTempo').value) || 0,
+                valor: parseFloat(document.getElementById('receitaValor').value)
+            };
+
+            appData.receitas.push(receita);
+            saveUserData();
+            updateReceitasTable();
+            updateDashboard();
+            closeModal('modalReceita');
+            document.getElementById('receitaForm').reset();
+            alert('Receita registrada com sucesso!');
+        }
+
+        function updateReceitasTable(filter = 'todas') {
+            const tbody = document.getElementById('receitasTableBody');
+            let receitas = appData.receitas;
+
+            if (filter !== 'todas') {
+                receitas = receitas.filter(r => r.plataforma === filter);
+            }
+
+            if (receitas.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">Nenhuma receita registrada</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = receitas.map(r => `
+                <tr>
+                    <td>${new Date(r.data).toLocaleDateString('pt-BR')}</td>
+                    <td><strong>${r.plataforma.toUpperCase()}</strong></td>
+                    <td>${r.descricao}</td>
+                    <td>${r.distancia.toFixed(1)} km</td>
+                    <td>${r.tempo} min</td>
+                    <td class="success-text"><strong>R$ ${r.valor.toFixed(2)}</strong></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="editarReceita(${r.id})">Editar</button>
+                        <button class="btn btn-sm btn-outline" onclick="deletarReceita(${r.id})" style="color: var(--danger); border-color: var(--danger);">Deletar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterReceitas(filter) {
+            document.querySelectorAll('#receitas .tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            updateReceitasTable(filter);
+            updateReceitasStats();
+        }
+
+        function deletarReceita(id) {
+            if (confirm('Deseja deletar esta receita?')) {
+                appData.receitas = appData.receitas.filter(r => r.id !== id);
+                saveUserData();
+                updateReceitasTable();
+                updateDashboard();
+            }
+        }
+
+        function updateReceitasStats() {
+            const thisMonth = appData.receitas.filter(r => 
+                new Date(r.data).getMonth() === new Date().getMonth()
+            );
+
+            const receitaMes = thisMonth.reduce((sum, r) => sum + r.valor, 0);
+            const mediaCorreida = thisMonth.length > 0 ? receitaMes / thisMonth.length : 0;
+            const melhorDia = Math.max(...(thisMonth.map(r => r.valor) || [0]));
+
+            document.getElementById('receitaMes').textContent = `R$ ${receitaMes.toFixed(2)}`;
+            document.getElementById('mediaCorreida').textContent = `R$ ${mediaCorreida.toFixed(2)}`;
+            document.getElementById('corredasMes').textContent = thisMonth.length;
+            document.getElementById('melhorDiaReceita').textContent = thisMonth.length > 0 ? `R$ ${melhorDia.toFixed(2)}` : 'R$ 0,00';
+        }
+
+        // ==================== DESPESAS ====================
+        
+        function salvarDespesa() {
+            const despesa = {
+                id: Date.now(),
+                data: document.getElementById('despesaData').value,
+                categoria: document.getElementById('despesaCategoria').value,
+                descricao: document.getElementById('despesaDescricao').value,
+                valor: parseFloat(document.getElementById('despesaValor').value),
+                observacoes: document.getElementById('despesaObservacoes').value
+            };
+
+            appData.despesas.push(despesa);
+            saveUserData();
+            updateDespesasTable();
+            updateDashboard();
+            
+            // Verificar se alerta de despesa elevada
+            checkDespesaAlerta(despesa);
+            
+            closeModal('modalDespesa');
+            document.getElementById('despesaForm').reset();
+            alert('Despesa registrada com sucesso!');
+        }
+
+        function updateDespesasTable(filter = 'todas') {
+            const tbody = document.getElementById('despesasTableBody');
+            let despesas = appData.despesas;
+
+            if (filter !== 'todas') {
+                despesas = despesas.filter(d => d.categoria === filter);
+            }
+
+            if (despesas.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">Nenhuma despesa registrada</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = despesas.map(d => `
+                <tr>
+                    <td>${new Date(d.data).toLocaleDateString('pt-BR')}</td>
+                    <td><strong>${d.categoria.toUpperCase()}</strong></td>
+                    <td>${d.descricao}</td>
+                    <td class="danger-text"><strong>R$ ${d.valor.toFixed(2)}</strong></td>
+                    <td>${d.observacoes || '-'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="deletarDespesa(${d.id})" style="color: var(--danger); border-color: var(--danger);">Deletar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterDespesas(filter) {
+            document.querySelectorAll('#despesas .tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            updateDespesasTable(filter);
+            updateDespesasStats();
+        }
+
+        function deletarDespesa(id) {
+            if (confirm('Deseja deletar esta despesa?')) {
+                appData.despesas = appData.despesas.filter(d => d.id !== id);
+                saveUserData();
+                updateDespesasTable();
+                updateDashboard();
+            }
+        }
+
+        function updateDespesasStats() {
+            const thisMonth = appData.despesas.filter(d => 
+                new Date(d.data).getMonth() === new Date().getMonth()
+            );
+            const thisMonthReceitas = appData.receitas.filter(r => 
+                new Date(r.data).getMonth() === new Date().getMonth()
+            );
+
+            const despesaMes = thisMonth.reduce((sum, d) => sum + d.valor, 0);
+            const receitaMes = thisMonthReceitas.reduce((sum, r) => sum + r.valor, 0);
+            const percentual = receitaMes > 0 ? (despesaMes / receitaMes * 100).toFixed(1) : 0;
+
+            const combustivel = thisMonth
+                .filter(d => d.categoria === 'combustivel')
+                .reduce((sum, d) => sum + d.valor, 0);
+
+            const maior = Math.max(...(thisMonth.map(d => d.valor) || [0]));
+
+            document.getElementById('despesaMes').textContent = `R$ ${despesaMes.toFixed(2)}`;
+            document.getElementById('totalCombustivel').textContent = `R$ ${combustivel.toFixed(2)}`;
+            document.getElementById('maiorDespesa').textContent = thisMonth.length > 0 ? `R$ ${maior.toFixed(2)}` : 'R$ 0,00';
+            document.getElementById('percentualDespesa').textContent = `${percentual}%`;
+        }
+
+        function checkDespesaAlerta(despesa) {
+            const limiteAlerta = 150; // R$ 150
+            if (despesa.valor > limiteAlerta) {
+                const alertDiv = document.getElementById('alertaDespesa');
+                alertDiv.innerHTML = `
+                    <div class="alert alert-warning">
+                        <span>⚠️</span>
+                        <span>Alerta: Você registrou uma despesa de R$ ${despesa.valor.toFixed(2)}!</span>
+                    </div>
+                `;
+            }
+        }
+
+        function updateChartDespesa() {
+            const categorias = {};
+            appData.despesas.forEach(d => {
+                categorias[d.categoria] = (categorias[d.categoria] || 0) + d.valor;
+            });
+
+            const ctx = document.getElementById('chartDespesaCategoria');
+            if (ctx.chart) ctx.chart.destroy();
+            
+            ctx.chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categorias),
+                    datasets: [{
+                        data: Object.values(categorias),
+                        backgroundColor: [
+                            '#FF6B35', '#004E89', '#F39C12', '#E74C3C', 
+                            '#2ECC71', '#9B59B6', '#1ABC9C', '#34495E'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // ==================== DASHBOARD ====================
+        
+        function updateDashboard() {
+            const period = document.getElementById('dashboardPeriod')?.value || 'week';
+            const receitas = filterByPeriod(appData.receitas, period);
+            const despesas = filterByPeriod(appData.despesas, period);
+
+            const totalReceita = receitas.reduce((sum, r) => sum + r.valor, 0);
+            const totalDespesa = despesas.reduce((sum, d) => sum + d.valor, 0);
+            const lucroLiq = totalReceita - totalDespesa;
+
+            const totalKm = receitas.reduce((sum, r) => sum + r.distancia, 0);
+            const totalHoras = receitas.reduce((sum, r) => sum + r.tempo, 0) / 60;
+            const totalCorreidas = receitas.length;
+
+            document.getElementById('receitaTotal').textContent = `R$ ${totalReceita.toFixed(2)}`;
+            document.getElementById('despesaTotal').textContent = `R$ ${totalDespesa.toFixed(2)}`;
+            document.getElementById('lucroLiquido').textContent = `R$ ${lucroLiq.toFixed(2)}`;
+
+            document.getElementById('lucroKm').textContent = totalKm > 0 ? `R$ ${(lucroLiq / totalKm).toFixed(2)}` : 'R$ 0,00';
+            document.getElementById('kmTotais').textContent = `${totalKm.toFixed(1)} km`;
+
+            document.getElementById('lucroHora').textContent = totalHoras > 0 ? `R$ ${(lucroLiq / totalHoras).toFixed(2)}` : 'R$ 0,00';
+            document.getElementById('horasTotais').textContent = `${totalHoras.toFixed(1)}h`;
+
+            document.getElementById('corredasTotal').textContent = totalCorreidas;
+
+            const percentual = totalReceita > 0 ? ((lucroLiq / totalReceita) * 100).toFixed(1) : 0;
+            document.getElementById('lucroPercentual').textContent = `${percentual}%`;
+
+            updateReceitasStats();
+            updateDespesasStats();
+            updateCharts();
+        }
+
+        function filterByPeriod(items, period) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+            return items.filter(item => {
+                const itemDate = new Date(item.data);
+                const itemDay = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
+
+                switch(period) {
+                    case 'today':
+                        return itemDay.getTime() === today.getTime();
+                    case 'week':
+                        const weekAgo = new Date(today);
+                        weekAgo.setDate(weekAgo.getDate() - 7);
+                        return itemDay >= weekAgo;
+                    case 'month':
+                        return itemDate.getMonth() === now.getMonth() && itemDate.getFullYear() === now.getFullYear();
+                    case 'year':
+                        return itemDate.getFullYear() === now.getFullYear();
+                    default:
+                        return true;
+                }
+            });
+        }
+
+        function updateCharts() {
+            const period = document.getElementById('dashboardPeriod')?.value || 'week';
+            const receitas = filterByPeriod(appData.receitas, period);
+            const despesas = filterByPeriod(appData.despesas, period);
+
+            // Chart 1: Receita vs Despesa
+            const dias = {};
+            const daysRange = period === 'today' ? 1 : period === 'week' ? 7 : period === 'month' ? 30 : 365;
+
+            for (let i = 0; i < daysRange; i++) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const key = d.toLocaleDateString('pt-BR');
+                dias[key] = { receita: 0, despesa: 0 };
+            }
+
+            receitas.forEach(r => {
+                const key = new Date(r.data).toLocaleDateString('pt-BR');
+                if (dias[key]) dias[key].receita += r.valor;
+            });
+
+            despesas.forEach(d => {
+                const key = new Date(d.data).toLocaleDateString('pt-BR');
+                if (dias[key]) dias[key].despesa += d.valor;
+            });
+
+            const labels = Object.keys(dias).reverse();
+            const receitaData = labels.map(l => dias[l].receita);
+            const despesaData = labels.map(l => dias[l].despesa);
+
+            const ctx1 = document.getElementById('chartReceitaDespesa');
+            if (ctx1.chart) ctx1.chart.destroy();
+
+            ctx1.chart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Receita',
+                            data: receitaData,
+                            borderColor: '#2ECC71',
+                            backgroundColor: 'rgba(46, 204, 113, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Despesa',
+                            data: despesaData,
+                            borderColor: '#E74C3C',
+                            backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // Chart 2: Lucro ao Longo do Tempo
+            const lucroData = labels.map(l => dias[l].receita - dias[l].despesa);
+
+            const ctx2 = document.getElementById('chartLucroTempo');
+            if (ctx2.chart) ctx2.chart.destroy();
+
+            ctx2.chart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Lucro Líquido',
+                        data: lucroData,
+                        backgroundColor: lucroData.map(v => v >= 0 ? '#2ECC71' : '#E74C3C')
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'x',
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // ==================== LUCROS & ANÁLISE ====================
+        
+        function updateLucros() {
+            const period = document.getElementById('lucrosPeriod')?.value || 'mes';
+            const receitas = filterByPeriodNamed(appData.receitas, period);
+            const despesas = filterByPeriodNamed(appData.despesas, period);
+
+            const totalReceita = receitas.reduce((sum, r) => sum + r.valor, 0);
+            const totalDespesa = despesas.reduce((sum, d) => sum + d.valor, 0);
+            const lucroTotal = totalReceita - totalDespesa;
+            const margemLucro = totalReceita > 0 ? ((lucroTotal / totalReceita) * 100).toFixed(1) : 0;
+
+            // Dias únicos (dias trabalhados)
+            const diasUnicos = new Set();
+            receitas.forEach(r => diasUnicos.add(new Date(r.data).toDateString()));
+            const diasTrabalhados = diasUnicos.size || 1;
+
+            const mediaReceitaDia = totalReceita / diasTrabalhados;
+            const mediaDespesaDia = totalDespesa / diasTrabalhados;
+
+            document.getElementById('lucroTotal').textContent = `R$ ${lucroTotal.toFixed(2)}`;
+            document.getElementById('margemLucro').textContent = `${margemLucro}%`;
+            document.getElementById('mediaReceitaDia').textContent = `R$ ${mediaReceitaDia.toFixed(2)}`;
+            document.getElementById('mediaDespesaDia').textContent = `R$ ${mediaDespesaDia.toFixed(2)}`;
+
+            updateChartLucro();
+            updateDetalhamento();
+        }
+
+        function filterByPeriodNamed(items, period) {
+            const now = new Date();
+            let startDate = new Date();
+
+            switch(period) {
+                case 'semana':
+                    startDate.setDate(now.getDate() - 7);
+                    break;
+                case 'mes':
+                    startDate.setMonth(now.getMonth() - 1);
+                    break;
+                case 'trimestre':
+                    startDate.setMonth(now.getMonth() - 3);
+                    break;
+                case 'ano':
+                    startDate.setFullYear(now.getFullYear() - 1);
+                    break;
+            }
+
+            return items.filter(item => new Date(item.data) >= startDate);
+        }
+
+        function updateChartLucro() {
+            const period = document.getElementById('lucrosPeriod')?.value || 'mes';
+            const receitas = filterByPeriodNamed(appData.receitas, period);
+            const despesas = filterByPeriodNamed(appData.despesas, period);
+
+            // Agrupar por semana/mês
+            const periodos = {};
+
+            receitas.forEach(r => {
+                const data = new Date(r.data);
+                const key = getGroupKey(data, period);
+                if (!periodos[key]) periodos[key] = { receita: 0, despesa: 0 };
+                periodos[key].receita += r.valor;
+            });
+
+            despesas.forEach(d => {
+                const data = new Date(d.data);
+                const key = getGroupKey(data, period);
+                if (!periodos[key]) periodos[key] = { receita: 0, despesa: 0 };
+                periodos[key].despesa += d.valor;
+            });
+
+            const labels = Object.keys(periodos).sort();
+            const receitaData = labels.map(l => periodos[l].receita);
+            const despesaData = labels.map(l => periodos[l].despesa);
+            const lucroData = labels.map(l => periodos[l].receita - periodos[l].despesa);
+
+            const ctx = document.getElementById('chartLucroComparativo');
+            if (ctx.chart) ctx.chart.destroy();
+
+            ctx.chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Receita',
+                            data: receitaData,
+                            backgroundColor: '#2ECC71'
+                        },
+                        {
+                            label: 'Despesa',
+                            data: despesaData,
+                            backgroundColor: '#E74C3C'
+                        },
+                        {
+                            label: 'Lucro',
+                            data: lucroData,
+                            backgroundColor: '#004E89'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // Chart Linha - Receita Líquida
+            const ctx2 = document.getElementById('chartReceitaLiquida');
+            if (ctx2.chart) ctx2.chart.destroy();
+
+            ctx2.chart = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Lucro Líquido',
+                        data: lucroData,
+                        borderColor: '#FF6B35',
+                        backgroundColor: 'rgba(255, 107, 53, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function getGroupKey(date, period) {
+            if (period === 'semana') {
+                const d = new Date(date);
+                const week = Math.floor((d.getDate() - d.getDay() + 6) / 7);
+                return `Semana ${week}`;
+            } else if (period === 'mes') {
+                return date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            } else if (period === 'trimestre') {
+                const quarter = Math.floor(date.getMonth() / 3) + 1;
+                return `Q${quarter} ${date.getFullYear()}`;
+            }
+            return date.getFullYear().toString();
+        }
+
+        function updateDetalhamento() {
+            const period = document.getElementById('lucrosPeriod')?.value || 'mes';
+            const receitas = filterByPeriodNamed(appData.receitas, period);
+            const despesas = filterByPeriodNamed(appData.despesas, period);
+
+            const periodos = {};
+            receitas.forEach(r => {
+                const data = new Date(r.data);
+                const key = getGroupKey(data, period);
+                if (!periodos[key]) periodos[key] = { receita: 0, despesa: 0 };
+                periodos[key].receita += r.valor;
+            });
+
+            despesas.forEach(d => {
+                const data = new Date(d.data);
+                const key = getGroupKey(data, period);
+                if (!periodos[key]) periodos[key] = { receita: 0, despesa: 0 };
+                periodos[key].despesa += d.valor;
+            });
+
+            const tbody = document.getElementById('detalhamentoTableBody');
+            const rows = Object.entries(periodos)
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([periodo, valores]) => {
+                    const lucro = valores.receita - valores.despesa;
+                    const margem = valores.receita > 0 ? ((lucro / valores.receita) * 100).toFixed(1) : 0;
+                    return `
+                        <tr>
+                            <td><strong>${periodo}</strong></td>
+                            <td class="success-text">R$ ${valores.receita.toFixed(2)}</td>
+                            <td class="danger-text">R$ ${valores.despesa.toFixed(2)}</td>
+                            <td class="success-text"><strong>R$ ${lucro.toFixed(2)}</strong></td>
+                            <td>${margem}%</td>
+                        </tr>
+                    `;
+                });
+
+            tbody.innerHTML = rows.length > 0 ? rows.join('') : '<tr><td colspan="5" class="text-center">Nenhum dado</td></tr>';
+        }
+
+        // ==================== GESTÃO DE VEÍCULO ====================
+        
+        function salvarVeiculo() {
+            appData.veiculo = {
+                placa: document.getElementById('veiculoPlaca').value,
+                modelo: document.getElementById('veiculoModelo').value,
+                combustivel: document.getElementById('veiculoCombustivel').value
+            };
+            saveUserData();
+            alert('Informações do veículo salvas!');
+        }
+
+        function salvarManutencao() {
+            const manutencao = {
+                id: Date.now(),
+                data: document.getElementById('manutencaoData').value,
+                tipo: document.getElementById('manutencaoTipo').value,
+                km: parseFloat(document.getElementById('manutencaoKm').value),
+                valor: parseFloat(document.getElementById('manutencaoValor').value),
+                descricao: document.getElementById('manutencaoDescricao').value
+            };
+
+            appData.manutencoes.push(manutencao);
+
+            // Registrar como despesa também
+            const despesa = {
+                id: Date.now(),
+                data: manutencao.data,
+                categoria: 'manutencao',
+                descricao: `${manutencao.tipo}: ${manutencao.descricao}`,
+                valor: manutencao.valor,
+                observacoes: `Km: ${manutencao.km}`
+            };
+            appData.despesas.push(despesa);
+
+            saveUserData();
+            updateManutencaoUI();
+            closeModal('modalManutencao');
+            document.getElementById('manutencaoForm').reset();
+            alert('Manutenção registrada!');
+        }
+
+        function updateManutencaoUI() {
+            const tbody = document.getElementById('manutencaoTableBody');
+            
+            if (appData.manutencoes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">Nenhuma manutenção registrada</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = appData.manutencoes.map(m => `
+                <tr>
+                    <td>${new Date(m.data).toLocaleDateString('pt-BR')}</td>
+                    <td>${m.tipo}</td>
+                    <td>${m.km} km</td>
+                    <td class="danger-text">R$ ${m.valor.toFixed(2)}</td>
+                    <td>${m.descricao}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="deletarManutencao(${m.id})" style="color: var(--danger); border-color: var(--danger);">Deletar</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Atualizar cards
+            const thisMonth = appData.manutencoes.filter(m => 
+                new Date(m.data).getMonth() === new Date().getMonth()
+            );
+            const gastoMes = thisMonth.reduce((sum, m) => sum + m.valor, 0);
+            document.getElementById('gastoManutencao').textContent = `R$ ${gastoMes.toFixed(2)}`;
+
+            // Calcular próxima revisão (a cada 10.000 km)
+            const ultimoKm = Math.max(...(appData.manutencoes.map(m => m.km) || [0]));
+            const proximaRevisaoKm = ultimoKm > 0 ? ultimoKm + 10000 : 10000;
+            document.getElementById('proximaRevisao').textContent = `${proximaRevisaoKm.toLocaleString()} km`;
+            document.getElementById('kmAtual').textContent = `${ultimoKm.toLocaleString()} km`;
+
+            // Consumo médio
+            const totalKm = appData.receitas.reduce((sum, r) => sum + r.distancia, 0);
+            const totalCombustivel = appData.despesas
+                .filter(d => d.categoria === 'combustivel' && new Date(d.data) > new Date(Date.now() - 30*24*60*60*1000))
+                .reduce((sum, d) => sum + d.valor, 0);
+            
+            // Estimativa de preço por litro (R$5,50)
+            const litros = totalCombustivel / 5.5;
+            const consumoMedio = totalKm > 0 ? (totalKm / litros).toFixed(1) : '0';
+            document.getElementById('consumoMedio').textContent = `${consumoMedio} km/l`;
+        }
+
+        function deletarManutencao(id) {
+            if (confirm('Deseja deletar esta manutenção?')) {
+                appData.manutencoes = appData.manutencoes.filter(m => m.id !== id);
+                appData.despesas = appData.despesas.filter(d => d.id !== id);
+                saveUserData();
+                updateManutencaoUI();
+            }
+        }
+
+        // ==================== PLANEJAMENTO ====================
+        
+        function salvarMeta() {
+            const meta = {
+                id: Date.now(),
+                nome: document.getElementById('metaNome').value,
+                valor: parseFloat(document.getElementById('metaValor').value),
+                periodo: document.getElementById('metaPeriodo').value,
+                descricao: document.getElementById('metaDescricao').value,
+                dataCriacao: new Date().toISOString(),
+                valorAlcancado: 0
+            };
+
+            appData.metas.push(meta);
+            saveUserData();
+            updateMetasUI();
+            closeModal('modalMeta');
+            document.getElementById('metaForm').reset();
+            alert('Meta criada com sucesso!');
+        }
+
+        function updateMetasUI() {
+            const tbody = document.getElementById('metasTableBody');
+            
+            if (appData.metas.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center">Nenhuma meta definida</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = appData.metas.map(m => {
+                const progressoPercent = m.valor > 0 ? (m.valorAlcancado / m.valor * 100).toFixed(1) : 0;
+                return `
+                    <tr>
+                        <td><strong>${m.nome}</strong></td>
+                        <td>R$ ${m.valor.toFixed(2)}</td>
+                        <td>${m.periodo}</td>
+                        <td>
+                            <div style="background: #ECF0F1; border-radius: 20px; padding: 5px; overflow: hidden;">
+                                <div style="background: var(--primary); height: 20px; width: ${Math.min(progressoPercent, 100)}%; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: white; font-size: 11px;">
+                                    ${progressoPercent}%
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-outline" onclick="deletarMeta(${m.id})" style="color: var(--danger); border-color: var(--danger);">Deletar</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Atualizar cards
+            const metaAtual = appData.metas[0];
+            if (metaAtual) {
+                const progressoPercent = metaAtual.valor > 0 ? (metaAtual.valorAlcancado / metaAtual.valor * 100).toFixed(1) : 0;
+                document.getElementById('metaGanhos').textContent = `R$ ${metaAtual.valor.toFixed(2)}`;
+                document.getElementById('progressoMeta').textContent = `${progressoPercent}%`;
+                document.getElementById('progressoValor').textContent = `R$ ${metaAtual.valorAlcancado.toFixed(2)}`;
+
+                const dias = 30; // Aproximado
+                const diasAte = Math.ceil((metaAtual.valor - metaAtual.valorAlcancado) / (metaAtual.valorAlcancado / dias));
+                document.getElementById('diasAteGoal').textContent = Math.max(0, diasAte);
+            }
+
+            // Economia
+            document.getElementById('totalEconomia').textContent = `R$ ${appData.economia.toFixed(2)}`;
+        }
+
+        function deletarMeta(id) {
+            if (confirm('Deseja deletar esta meta?')) {
+                appData.metas = appData.metas.filter(m => m.id !== id);
+                saveUserData();
+                updateMetasUI();
+            }
+        }
+
+        function updateChartMeta() {
+            if (appData.metas.length === 0) return;
+
+            const meta = appData.metas[0];
+            const ctx = document.getElementById('chartMetaProgresso');
+            if (ctx.chart) ctx.chart.destroy();
+
+            ctx.chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Alcançado', 'Faltante'],
+                    datasets: [{
+                        data: [meta.valorAlcancado, Math.max(0, meta.valor - meta.valorAlcancado)],
+                        backgroundColor: ['#2ECC71', '#ECF0F1']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // ==================== RELATÓRIOS ====================
+        
+        function gerarRelatorio() {
+            const dataInicial = new Date(document.getElementById('relDataInicial').value);
+            const dataFinal = new Date(document.getElementById('relDataFinal').value);
+            const tipo = document.getElementById('relTipo').value;
+
+            const filtrar = (items) => items.filter(item => {
+                const itemDate = new Date(item.data);
+                return itemDate >= dataInicial && itemDate <= dataFinal;
+            });
+
+            const receitas = tipo !== 'despesa' ? filtrar(appData.receitas) : [];
+            const despesas = tipo !== 'receita' ? filtrar(appData.despesas) : [];
+
+            const totalReceita = receitas.reduce((sum, r) => sum + r.valor, 0);
+            const totalDespesa = despesas.reduce((sum, d) => sum + d.valor, 0);
+            const lucro = totalReceita - totalDespesa;
+
+            let html = `
+                <div class="text-center" style="margin-bottom: 30px;">
+                    <h2 style="color: var(--dark); margin-bottom: 10px;">Relatório Financeiro</h2>
+                    <p style="color: #7F8C8D;">${dataInicial.toLocaleDateString('pt-BR')} a ${dataFinal.toLocaleDateString('pt-BR')}</p>
+                </div>
+
+                <div class="stats-group">
+                    <div class="stat-box">
+                        <div class="stat-label">Receita Total</div>
+                        <div class="stat-value success-text">R$ ${totalReceita.toFixed(2)}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Despesa Total</div>
+                        <div class="stat-value danger-text">R$ ${totalDespesa.toFixed(2)}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Lucro Líquido</div>
+                        <div class="stat-value success-text">R$ ${lucro.toFixed(2)}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Margem de Lucro</div>
+                        <div class="stat-value">${totalReceita > 0 ? ((lucro / totalReceita) * 100).toFixed(1) : 0}%</div>
+                    </div>
+                </div>
+            `;
+
+            if (receitas.length > 0 || tipo === 'completo' || tipo === 'receita') {
+                html += `
+                    <h3 style="margin-top: 30px; margin-bottom: 15px; color: var(--dark);">Receitas</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Plataforma</th>
+                                    <th>Descrição</th>
+                                    <th>Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${receitas.map(r => `
+                                    <tr>
+                                        <td>${new Date(r.data).toLocaleDateString('pt-BR')}</td>
+                                        <td>${r.plataforma}</td>
+                                        <td>${r.descricao}</td>
+                                        <td>R$ ${r.valor.toFixed(2)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            if (despesas.length > 0 || tipo === 'completo' || tipo === 'despesa') {
+                html += `
+                    <h3 style="margin-top: 30px; margin-bottom: 15px; color: var(--dark);">Despesas</h3>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Categoria</th>
+                                    <th>Descrição</th>
+                                    <th>Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${despesas.map(d => `
+                                    <tr>
+                                        <td>${new Date(d.data).toLocaleDateString('pt-BR')}</td>
+                                        <td>${d.categoria}</td>
+                                        <td>${d.descricao}</td>
+                                        <td>R$ ${d.valor.toFixed(2)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            document.getElementById('relatorioContainer').innerHTML = html;
+        }
+
+        function exportarPDF() {
+            const element = document.getElementById('relatorioContainer');
+            if (!element || element.innerHTML.trim() === '') {
+                alert('Gere um relatório primeiro!');
+                return;
+            }
+
+            const opt = {
+                margin: 10,
+                filename: `relatorio-finddriver-${new Date().toISOString().split('T')[0]}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+            };
+
+            html2pdf().set(opt).from(element).save();
+        }
+
+        function exportarExcel() {
+            const ws_name = "Relatório FinDriver";
+            const wb = XLSX.utils.book_new();
+
+            // Preparar dados
+            const data = [];
+            data.push(['FinDriver - Relatório Financeiro']);
+            data.push(['Gerado em:', new Date().toLocaleDateString('pt-BR')]);
+            data.push([]);
+
+            data.push(['RECEITAS']);
+            appData.receitas.forEach(r => {
+                data.push([new Date(r.data).toLocaleDateString('pt-BR'), r.plataforma, r.descricao, r.valor]);
+            });
+
+            data.push([]);
+            data.push(['DESPESAS']);
+            appData.despesas.forEach(d => {
+                data.push([new Date(d.data).toLocaleDateString('pt-BR'), d.categoria, d.descricao, d.valor]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            XLSX.utils.book_append_sheet(wb, ws, ws_name);
+            XLSX.writeFile(wb, `relatorio-finddriver-${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        // ==================== CONFIGURAÇÕES ====================
+        
+        function salvarConfiguracao() {
+            currentUser.name = document.getElementById('configNome').value;
+            currentUser.email = document.getElementById('configEmail').value;
+            currentUser.phone = document.getElementById('configTelefone').value;
+
+            // Atualizar no localStorage
+            localStorage.setItem('findriver_user', JSON.stringify(currentUser));
+            const users = JSON.parse(localStorage.getItem('findriver_users'));
+            const index = users.findIndex(u => u.id === currentUser.id);
+            if (index >= 0) users[index] = currentUser;
+            localStorage.setItem('findriver_users', JSON.stringify(users));
+
+            alert('Configurações salvas com sucesso!');
+        }
+
+        function alterarSenha() {
+            const senhaAtual = document.getElementById('senhaAtual').value;
+            const novaSenha = document.getElementById('novaSenha').value;
+            const confirmaSenha = document.getElementById('confirmaSenha').value;
+
+            if (senhaAtual !== currentUser.password) {
+                alert('Senha atual incorreta!');
+                return;
+            }
+
+            if (novaSenha !== confirmaSenha) {
+                alert('As novas senhas não conferem!');
+                return;
+            }
+
+            currentUser.password = novaSenha;
+            localStorage.setItem('findriver_user', JSON.stringify(currentUser));
+            const users = JSON.parse(localStorage.getItem('findriver_users'));
+            const index = users.findIndex(u => u.id === currentUser.id);
+            if (index >= 0) users[index] = currentUser;
+            localStorage.setItem('findriver_users', JSON.stringify(users));
+
+            alert('Senha alterada com sucesso!');
+            document.getElementById('senhaAtual').value = '';
+            document.getElementById('novaSenha').value = '';
+            document.getElementById('confirmaSenha').value = '';
+        }
+
+        function salvarPreferencias() {
+            const prefs = {
+                despesaAlerta: document.getElementById('notificacoesDespesa').checked,
+                manutencaoAlerta: document.getElementById('notificacoesManutencao').checked,
+                metaAlerta: document.getElementById('notificacoesMeta').checked
+            };
+            localStorage.setItem(`findriver_prefs_${currentUser.id}`, JSON.stringify(prefs));
+            alert('Preferências salvas!');
+        }
+
+        function sincronizarDados() {
+            alert('Dados sincronizados (em modo offline local)');
+        }
+
+        function salvarBackup() {
+            const backup = {
+                usuario: currentUser,
+                dados: appData,
+                data: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(backup, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `backup-finddriver-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            alert('Backup salvo com sucesso!');
+        }
+
+        function confirmarLimpeza() {
+            if (confirm('⚠️ ATENÇÃO: Isso vai deletar todos os dados! Esta ação não pode ser desfeita. Tem certeza?')) {
+                if (confirm('Digite SIM para confirmar a limpeza de todos os dados.')) {
+                    appData = {
+                        receitas: [],
+                        despesas: [],
+                        manutencoes: [],
+                        metas: [],
+                        veiculo: {},
+                        economia: 0
+                    };
+                    saveUserData();
+                    updateDashboard();
+                    alert('Todos os dados foram deletados!');
+                }
+            }
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        
+        // Definir datas padrão para filtros
+        const today = new Date().toISOString().split('T')[0];
+        const thirtyDaysAgo = new Date(Date.now() - 30*24*60*60*1000).toISOString().split('T')[0];
+        
+        document.getElementById('relDataInicial').value = thirtyDaysAgo;
+        document.getElementById('relDataFinal').value = today;
+
+        // Iniciar aplicação
+        initAuth();
+    </script>
+</body>
+</html>
